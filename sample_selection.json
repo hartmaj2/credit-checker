@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "selection": {
+    "NDMI018": "taken",
+    "NDMI028": "planned",
+    "NDMI088": "taken",
+    "NMAI040": "taken",
+    "NOPT017": "taken",
+    "NOPT051": "taken",
+    "NTIN022": "taken",
+    "NTIN023": "planned",
+    "NTIN067": "planned",
+    "NTIN100": "taken"
+  }
+}
