@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Credit Calculator</title>
+    <style>
+        :root {
+            --primary: #3b82f6; /* Blue for Planned */
+            --primary-bg: #eff6ff;
+            --success: #16a34a; /* Green for Taken */
+            --success-bg: #f0fdf4;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .layout-wrapper {
+            display: flex;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1100px;
+            align-items: flex-start;
+        }
+
+        /* --- LEFT SIDE: COURSE LIST --- */
+        .course-list-container {
+            flex: 1;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+        }
+
+        .list-header {
+            padding: 0.75rem 1rem;
+            background-color: #f8fafc;
+            border-bottom: 2px solid var(--border);
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .list-header.secondary {
+            border-top: 2px solid var(--border);
+        }
+
+        .course-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .course-item {
+            display: flex;
+            align-items: center;
+            padding: 0.4rem 1rem;
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.2s ease;
+            gap: 1rem;
+        }
+
+        .course-item:last-child {
+            border-bottom: none;
+        }
+
+        .course-item:hover {
+            background-color: #f8fafc;
+        }
+
+        .course-item.status-planned {
+            background-color: var(--primary-bg);
+        }
+
+        .course-item.status-taken {
+            background-color: var(--success-bg);
+        }
+
+        .status-selector {
+            padding: 0.25rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            background-color: white;
+            cursor: pointer;
+            width: 85px;
+            flex-shrink: 0;
+        }
+
+        .status-selector:focus {
+            outline: none;
+            border-color: var(--text-muted);
+        }
+
+        .course-info {
+            flex-grow: 1;
+            display: flex;
+            align-items: baseline;
+            gap: 1rem;
+        }
+
+        .course-code {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            width: 75px;
+            flex-shrink: 0;
+        }
+
+        .course-item.status-planned .course-code { color: var(--primary); }
+        .course-item.status-taken .course-code { color: var(--success); }
+
+        .course-name {
+            font-size: 0.9rem;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .course-credits {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            min-width: 50px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .course-item.status-planned .course-credits { color: var(--primary); }
+        .course-item.status-taken .course-credits { color: var(--success); }
+
+        /* --- RIGHT SIDE: STICKY SUMMARY PANEL --- */
+        .summary-panel {
+            width: 280px;
+            position: sticky;
+            top: 2rem;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            flex-shrink: 0;
+        }
+
+        .summary-panel h2 {
+            margin: 0 0 1.25rem 0;
+            font-size: 1.1rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            background-color: #f8fafc;
+            padding: 0.75rem;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .value-taken { color: var(--success); }
+        .value-planned { color: var(--primary); }
+
+        .total-wrapper {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .total-credits {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--text-main);
+            line-height: 1;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background-color: var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+            display: flex;
+        }
+
+        .progress-bar-taken {
+            height: 100%;
+            background-color: var(--success);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar-planned {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .target-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+
+        .config-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .config-btn {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            background-color: var(--primary);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+            font-family: inherit;
+        }
+
+        .config-btn:hover {
+            opacity: 0.9;
+        }
+
+        .config-btn.secondary {
+            background-color: white;
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 1rem 0.5rem; }
+            .layout-wrapper { flex-direction: column-reverse; }
+            .summary-panel {
+                width: 100%;
+                position: sticky;
+                bottom: 0;
+                top: auto;
+                border-radius: 8px 8px 0 0;
+                box-sizing: border-box;
+                z-index: 100;
+                box-shadow: 0 -4px 6px -1px rgb(0 0 0 / 0.1);
+            }
+            .course-info { flex-direction: column; gap: 0.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="layout-wrapper">
+        
+        <div class="course-list-container">
+            <div class="list-header">Winter Semester (ZS)</div>
+            <ul class="course-list" id="course-list-zs"></ul>
+            
+            <div class="list-header secondary">Summer Semester (LS)</div>
+            <ul class="course-list" id="course-list-ls"></ul>
+        </div>
+
+        <div class="summary-panel">
+            <h2>Credit Tracker</h2>
+            
+            <div class="total-wrapper">
+                <div class="total-credits" id="total-display">0</div>
+                <div class="stat-label">Total Selected</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Taken</div>
+                    <div class="stat-value value-taken" id="taken-display">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Planned</div>
+                    <div class="stat-value value-planned" id="planned-display">0</div>
+                </div>
+            </div>
+
+            <div class="progress-bar-bg">
+                <div class="progress-bar-taken" id="progress-taken"></div>
+                <div class="progress-bar-planned" id="progress-planned"></div>
+            </div>
+            <div class="target-text">Minimum required: 45</div>
+
+            <div class="config-actions">
+                <button type="button" class="config-btn" id="save-btn">Save selection</button>
+                <button type="button" class="config-btn secondary" id="load-btn">Load selection</button>
+                <input type="file" id="load-input" accept="application/json,.json" hidden>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const courseData = [
+            { code: "NAIL076", name: "Logické programování 1", credits: 3, semester: "ZS" },
+            { code: "NDMI010", name: "Grafové algoritmy", credits: 3, semester: "ZS" },
+            { code: "NDMI013", name: "Kombinatorická a výpočetní geometrie 2", credits: 5, semester: "LS" },
+            { code: "NDMI014", name: "Topologické metody v kombinatorice", credits: 5, semester: "LS" },
+            { code: "NDMI015", name: "Kombinatorické počítání", credits: 3, semester: "LS" },
+            { code: "NDMI018", name: "Aproximační a online algoritmy", credits: 5, semester: "LS" },
+            { code: "NDMI025", name: "Pravděpodobnostní algoritmy", credits: 5, semester: "LS" },
+            { code: "NDMI028", name: "Aplikace lineární algebry v kombinatorice", credits: 5, semester: "ZS" },
+            { code: "NDMI036", name: "Kombinatorické struktury", credits: 3, semester: "LS" },
+            { code: "NDMI037", name: "Geometrické reprezentace grafů 1", credits: 3, semester: "ZS" },
+            { code: "NDMI045", name: "Analytická a kombinatorická teorie čísel", credits: 3, semester: "LS" },
+            { code: "NDMI055", name: "Vybrané kapitoly z kombinatoriky 1", credits: 3, semester: "ZS" },
+            { code: "NDMI056", name: "Vybrané kapitoly z kombinatoriky 2", credits: 3, semester: "LS" },
+            { code: "NDMI059", name: "Grafové minory a stromové rozklady", credits: 3, semester: "LS" },
+            { code: "NDMI060", name: "Barevnost grafů a kombinatorických struktur", credits: 3, semester: "ZS" },
+            { code: "NDMI064", name: "Aplikovaná diskrétní matematika", credits: 3, semester: "ZS" },
+            { code: "NDMI065", name: "Teorie matroidů", credits: 5, semester: "LS" },
+            { code: "NDMI066", name: "Algebraická teorie čísel", credits: 3, semester: "ZS" },
+            { code: "NDMI067", name: "Toky, cesty a řezy", credits: 3, semester: "ZS" },
+            { code: "NDMI074", name: "Algoritmy a jejich implementace", credits: 5, semester: "LS" },
+            { code: "NDMI087", name: "Analytická kombinatorika", credits: 4, semester: "LS" },
+            { code: "NDMI088", name: "Grafové algoritmy 2", credits: 3, semester: "LS" },
+            { code: "NMAG337", name: "Úvod do teorie grup", credits: 5, semester: "ZS" },
+            { code: "NMAI040", name: "Úvod do teorie čísel", credits: 3, semester: "ZS" },
+            { code: "NMAI065", name: "Základy teorie kategorií pro informatiky", credits: 3, semester: "ZS" },
+            { code: "NMAI066", name: "Topologické a algebraické metody", credits: 3, semester: "LS" },
+            { code: "NMAI067", name: "Logika v informatice", credits: 3, semester: "ZS" },
+            { code: "NMAI071", name: "Matematika++", credits: 5, semester: "LS" },
+            { code: "NMMA901", name: "Úvod do komplexní analýzy (O)", credits: 5, semester: "LS" },
+            { code: "NMMA931", name: "Úvod do funkcionální analýzy (O)", credits: 8, semester: "ZS" },
+            { code: "NOPT008", name: "Algoritmy nelineární optimalizace", credits: 5, semester: "LS" },
+            { code: "NOPT016", name: "Celočíselné programování", credits: 5, semester: "LS" },
+            { code: "NOPT017", name: "Vícekriteriální optimalizace", credits: 3, semester: "LS" },
+            { code: "NOPT034", name: "Matematické programování a polyedrální kombinatorika", credits: 4, semester: "LS" },
+            { code: "NOPT042", name: "Programování s omezujícími podmínkami", credits: 5, semester: "ZS" },
+            { code: "NOPT051", name: "Intervalové metody", credits: 5, semester: "ZS" },
+            { code: "NTIN017", name: "Paralelní algoritmy", credits: 3, semester: "LS" },
+            { code: "NTIN022", name: "Pravděpodobnostní techniky", credits: 5, semester: "ZS" },
+            { code: "NTIN023", name: "Dynamické grafové datové struktury", credits: 3, semester: "ZS" },
+            { code: "NTIN063", name: "Složitost", credits: 4, semester: "LS" },
+            { code: "NTIN064", name: "Vyčíslitelnost", credits: 3, semester: "LS" },
+            { code: "NTIN067", name: "Datové struktury 2", credits: 3, semester: "LS" },
+            { code: "NTIN100", name: "Základy přenosu a zpracování informace", credits: 4, semester: "LS" },
+            { code: "NTIN103", name: "Introduction to Parameterized Algorithms", credits: 5, semester: "ZS" },
+            { code: "NDMI113", name: "Extremal combinatorics", credits: 5, semester: "ZS" },
+            { code: "NOPT059", name: "Optimalizace velkých problémů: přesné metody", credits: 5, semester: "LS" },
+            { code: "NOPT061", name: "Optimalizace velkých problémů: metaheuristiky", credits: 5, semester: "LS" }
+        ];
+
+        // Add a status property to each course
+        const courses = courseData.map(c => ({ ...c, status: 'none' }));
+        const TARGET_CREDITS = 45;
+
+        const courseListZS = document.getElementById('course-list-zs');
+        const courseListLS = document.getElementById('course-list-ls');
+        
+        const totalDisplay = document.getElementById('total-display');
+        const takenDisplay = document.getElementById('taken-display');
+        const plannedDisplay = document.getElementById('planned-display');
+        const progressTaken = document.getElementById('progress-taken');
+        const progressPlanned = document.getElementById('progress-planned');
+
+        function updateTotals() {
+            let takenCredits = 0;
+            let plannedCredits = 0;
+
+            courses.forEach(c => {
+                if (c.status === 'taken') takenCredits += c.credits;
+                if (c.status === 'planned') plannedCredits += c.credits;
+            });
+
+            const total = takenCredits + plannedCredits;
+
+            // Update Text Displays
+            takenDisplay.textContent = takenCredits;
+            plannedDisplay.textContent = plannedCredits;
+            totalDisplay.textContent = total;
+
+            // Update Progress Bar Segments
+            let takenPercentage = (takenCredits / TARGET_CREDITS) * 100;
+            let plannedPercentage = (plannedCredits / TARGET_CREDITS) * 100;
+
+            // Prevent the bar from overflowing visually if they select > 45 credits
+            if (takenPercentage + plannedPercentage > 100) {
+                const scaleDown = 100 / (takenPercentage + plannedPercentage);
+                takenPercentage *= scaleDown;
+                plannedPercentage *= scaleDown;
+            }
+
+            progressTaken.style.width = `${takenPercentage}%`;
+            progressPlanned.style.width = `${plannedPercentage}%`;
+        }
+
+        function handleStatusChange(event, index, listItem) {
+            const newStatus = event.target.value;
+            courses[index].status = newStatus;
+
+            // Update row styling
+            listItem.classList.remove('status-planned', 'status-taken');
+            if (newStatus !== 'none') {
+                listItem.classList.add(`status-${newStatus}`);
+            }
+
+            updateTotals();
+        }
+
+        // Render the courses
+        const courseRows = [];
+        courses.forEach((course, index) => {
+            const li = document.createElement('li');
+            li.className = 'course-item';
+
+            // Dropdown Selector
+            const select = document.createElement('select');
+            select.className = 'status-selector';
+            select.addEventListener('change', (e) => handleStatusChange(e, index, li));
+
+            const optNone = document.createElement('option');
+            optNone.value = 'none';
+            optNone.textContent = '–';
+            
+            const optPlanned = document.createElement('option');
+            optPlanned.value = 'planned';
+            optPlanned.textContent = 'Planned';
+            
+            const optTaken = document.createElement('option');
+            optTaken.value = 'taken';
+            optTaken.textContent = 'Taken';
+
+            select.appendChild(optNone);
+            select.appendChild(optPlanned);
+            select.appendChild(optTaken);
+
+            // Information Block
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'course-info';
+            
+            const codeDiv = document.createElement('div');
+            codeDiv.className = 'course-code';
+            codeDiv.textContent = course.code;
+
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'course-name';
+            nameDiv.textContent = course.name;
+
+            infoDiv.appendChild(codeDiv);
+            infoDiv.appendChild(nameDiv);
+
+            // Credits Block
+            const creditsDiv = document.createElement('div');
+            creditsDiv.className = 'course-credits';
+            creditsDiv.textContent = `+${course.credits}`;
+
+            li.appendChild(select);
+            li.appendChild(infoDiv);
+            li.appendChild(creditsDiv);
+
+            // Keep references so a loaded configuration can update the UI
+            courseRows[index] = { select, li };
+
+            // Append to the correct semester list
+            if (course.semester === 'ZS') {
+                courseListZS.appendChild(li);
+            } else {
+                courseListLS.appendChild(li);
+            }
+        });
+
+        // --- SAVE / LOAD CONFIGURATION ---
+        const saveBtn = document.getElementById('save-btn');
+        const loadBtn = document.getElementById('load-btn');
+        const loadInput = document.getElementById('load-input');
+
+        function saveSelection() {
+            const selection = {};
+            courses.forEach(c => {
+                if (c.status !== 'none') selection[c.code] = c.status;
+            });
+            const config = { version: 1, selection };
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'credit-selection.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function applySelection(selection) {
+            courses.forEach((course, index) => {
+                const status = selection[course.code] || 'none';
+                const validStatus = ['none', 'planned', 'taken'].includes(status) ? status : 'none';
+                course.status = validStatus;
+
+                const row = courseRows[index];
+                row.select.value = validStatus;
+                row.li.classList.remove('status-planned', 'status-taken');
+                if (validStatus !== 'none') {
+                    row.li.classList.add(`status-${validStatus}`);
+                }
+            });
+            updateTotals();
+        }
+
+        function loadSelection(file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const config = JSON.parse(reader.result);
+                    const selection = config && config.selection ? config.selection : config;
+                    if (!selection || typeof selection !== 'object') {
+                        throw new Error('Invalid configuration file.');
+                    }
+                    applySelection(selection);
+                } catch (err) {
+                    alert('Could not load selection: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        saveBtn.addEventListener('click', saveSelection);
+        loadBtn.addEventListener('click', () => loadInput.click());
+        loadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) loadSelection(file);
+            e.target.value = '';
+        });
+    </script>
+</body>
+</html>
